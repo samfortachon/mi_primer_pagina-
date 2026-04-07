@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mythology: Empire Retold - Ancient Greece</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Marcellus&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --gold-primary: #d4af37;
+            --gold-light: #f9d71c;
+            --marble-white: #f5f5f5;
+            --deep-blue: #0a192f;
+            --glass-bg: rgba(10, 25, 47, 0.85);
+            --border-gold: 2px solid #d4af37;
+        }
+
+        body, html {
+            margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+            background-color: #000; font-family: 'Marcellus', serif; color: var(--marble-white);
+        }
+
+        #game-container { position: relative; width: 100vw; height: 100vh; display: flex; flex-direction: column; }
+        canvas { position: absolute; top: 0; left: 0; cursor: crosshair; }
+
+        /* --- HUD TOP BAR --- */
+        #hud-top {
+            position: absolute; top: 0; width: 100%; height: 60px;
+            background: linear-gradient(to bottom, var(--glass-bg), transparent);
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 0 20px; box-sizing: border-box; z-index: 10; border-bottom: 1px solid rgba(212, 175, 55, 0.3);
+        }
+
+        .resource-group { display: flex; gap: 20px; }
+        .resource { display: flex; align-items: center; gap: 8px; font-weight: bold; font-size: 1.1rem; text-shadow: 0 2px 4px rgba(0,0,0,0.8); }
+        .resource .icon { width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--gold-light); }
+
+        #age-display { font-family: 'Cinzel', serif; font-size: 1.4rem; color: var(--gold-primary); letter-spacing: 2px; text-shadow: 0 0 15px rgba(212, 175, 55, 0.6); }
+        #timer-display { font-size: 1.2rem; color: #fff; background: rgba(0,0,0,0.4); padding: 5px 15px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.2); }
+
+        /* --- HUD BOTTOM BAR --- */
+        #hud-bottom {
+            position: absolute; bottom: 0; width: 100%; height: 180px; background: var(--glass-bg);
+            border-top: var(--border-gold); display: flex; padding: 15px; box-sizing: border-box; z-index: 10; backdrop-filter: blur(10px);
+        }
+
+        #selection-panel { width: 300px; height: 100%; border-right: 1px solid rgba(212, 175, 55, 0.3); display: flex; flex-direction: column; justify-content: center; padding-right: 20px; }
+        #selection-title { font-family: 'Cinzel', serif; font-size: 1.2rem; color: var(--gold-light); margin-bottom: 5px; }
+        #action-panel { flex-grow: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 10px; padding-left: 20px; }
+
+        .action-btn {
+            background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(212, 175, 55, 0.4); border-radius: 8px;
+            height: 80px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+            cursor: pointer; transition: all 0.3s ease;
+        }
+        .action-btn:hover { background: rgba(212, 175, 55, 0.15); border-color: var(--gold-light); transform: translateY(-2px); }
+        .action-btn span { font-size: 0.8rem; font-weight: bold; text-align: center; font-family: 'Cinzel'; }
+
+        /* --- OVERLAYS --- */
+        #loading-screen { position: fixed; inset: 0; background: #000; display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 100; transition: opacity 1s ease; }
+        .loader { width: 80px; height: 80px; border: 4px solid rgba(212, 175, 55, 0.1); border-top: 4px solid var(--gold-primary); border-radius: 50%; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        .game-over { position: fixed; inset: 0; background: rgba(0,0,0,0.9); display: none; flex-direction: column; justify-content: center; align-items: center; z-index: 200; }
+        h1 { font-family: 'Cinzel', serif; font-size: 3rem; color: var(--gold-primary); margin: 10px 0; }
+        
+        #notification { position: fixed; top: 80px; left: 50%; transform: translateX(-50%); background: rgba(212, 175, 55, 0.9); color: #000; padding: 10px 20px; border-radius: 4px; font-weight: bold; opacity: 0; transition: opacity 0.3s; pointer-events: none; z-index: 50; }
+    </style>
+</head>
+<body>
+
+<div id="loading-screen">
+    <div class="loader"></div>
+    <h1>OLIMPUS RETOLD</h1>
+    <p>Invocando a los dioses...</p>
+</div>
+
+<div id="game-container">
+    <div id="hud-top">
+        <div class="resource-group">
+            <div class="resource" id="res-food"><div class="icon" style="background-color: #4cd137;"></div><span>0</span></div>
+            <div class="resource" id="res-wood"><div class="icon" style="background-color: #e67e22;"></div><span>0</span></div>
+            <div class="resource" id="res-gold"><div class="icon" style="background-color: #f1c40f;"></div><span>0</span></div>
+            <div class="resource" id="res-favor"><div class="icon" style="background-color: #3498db;"></div><span>0</span></div>
+        </div>
+        <div id="age-display">EDAD ARCAICA</div>
+        <div id="timer-display">05:00</div>
+    </div>
+    <canvas id="gameCanvas"></canvas>
+    <div id="hud-bottom">
+        <div id="selection-panel">
+            <div id="selection-title">OLIMPO</div>
+            <div id="selection-stats" style="font-size: 0.9rem; opacity: 0.8;">Construye tu imperio</div>
+            <div id="selection-desc" style="font-size: 0.8rem; margin-top: 10px;">Selecciona edificios o unidades para ver opciones.</div>
+        </div>
+        <div id="action-panel"></div>
+    </div>
+</div>
+
+<div id="notification"></div>
+
+<div class="game-over" id="game-over">
+    <h1>DERROTA</h1>
+    <p>Tu imperio ha caído. Los dioses te han abandonado.</p>
+    <button onclick="location.reload()" style="margin-top: 20px; padding: 10px 30px; background: var(--gold-primary); border: none; font-family: 'Cinzel'; font-weight: bold; cursor: pointer; color: black;">REINTENTAR</button>
+</div>
+
+<script>
+    const ASSETS = {
+        terrain: 'C:/Users/samue/.gemini/antigravity/brain/3d5fbbf7-f3f8-44c8-aa01-26fb95ce7f28/greek_rts_terrain_1775601459374.png',
+        buildings: 'C:/Users/samue/.gemini/antigravity/brain/3d5fbbf7-f3f8-44c8-aa01-26fb95ce7f28/greek_buildings_pack_1775601476783.png'
+    };
+
+    const IMAGES = {};
+    let loadedCount = 0;
+    const TOTAL_ASSETS = Object.keys(ASSETS).length;
+
+    const AGES = ["ARCAICA", "CLÁSICA", "HEROICA", "MÍTICA"];
+    const BUILDINGS = {
+        TOWN_CENTER: { name: 'Centro Urbano', hp: 3000, cost: { f: 0, w: 0, g: 0 }, size: 120 },
+        FARM: { name: 'Granja', hp: 500, cost: { w: 100 }, size: 70, res: 2 },
+        BARRACKS: { name: 'Cuartel', hp: 1200, cost: { w: 150, g: 60 }, size: 90 },
+        TEMPLE: { name: 'Templo', hp: 1000, cost: { w: 100, g: 200 }, size: 90 }
+    };
+
+    let state = {
+        res: { f: 1000, w: 500, g: 400, fav: 0 },
+        age: 0, timer: 300, buildings: [], units: [], enemies: [],
+        selected: null, isPlacing: null, isGameOver: false, lastTick: 0,
+        wave: 0, mouse: { x: 0, y: 0 }, lastClick: { x: 0, y: 0, t: 0 }, vfx: { x: 0, y: 0, t: 0 }
+    };
+
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    function init() {
+        resize();
+        window.addEventListener('resize', resize);
+        Object.entries(ASSETS).forEach(([k, v]) => {
+            const img = new Image();
+            img.onload = () => { if (++loadedCount === TOTAL_ASSETS) document.getElementById('loading-screen').style.display='none'; };
+            img.src = v; IMAGES[k] = img;
+        });
+        state.buildings.push({ type: 'TOWN_CENTER', x: canvas.width/2-60, y: canvas.height/2-60, hp: 3000, id: 'start' });
+        requestAnimationFrame(loop);
+    }
+
+    function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+
+    canvas.addEventListener('mousedown', e => {
+        const r = canvas.getBoundingClientRect(), mx = e.clientX-r.left, my = e.clientY-r.top;
+        if (e.button === 0) {
+            if (state.isPlacing) {
+                const d = BUILDINGS[state.isPlacing];
+                if (state.res.f >= (d.cost.f||0) && state.res.w >= (d.cost.w||0) && state.res.g >= (d.cost.g||0)) {
+                    state.res.f -= (d.cost.f||0); state.res.w -= (d.cost.w||0); state.res.g -= (d.cost.g||0);
+                    state.buildings.push({ type: state.isPlacing, x: mx-d.size/2, y: my-d.size/2, hp: d.hp, id: Date.now() });
+                    state.isPlacing = null; updateHUD();
+                } else notify("Sin recursos");
+                return;
+            }
+            state.selected = state.units.find(u => Math.hypot(u.x-mx, u.y-my) < 20) || state.buildings.find(b => {
+                const s = BUILDINGS[b.type].size; return mx > b.x && mx < b.x+s && my > b.y && my < b.y+s;
+            });
+            updateHUD();
+        }
+    });
+
+    canvas.addEventListener('contextmenu', e => {
+        e.preventDefault();
+        const r = canvas.getBoundingClientRect(), mx = e.clientX-r.left, my = e.clientY-r.top;
+        if (state.selected && state.units.includes(state.selected)) {
+            state.selected.target = { x: mx, y: my };
+            state.lastClick = { x: mx, y: my, t: 0.5 };
+        }
+    });
+
+    canvas.addEventListener('mousemove', e => {
+        const r = canvas.getBoundingClientRect(); state.mouse = { x: e.clientX-r.left, y: e.clientY-r.top };
+    });
+
+    function train(type) {
+        const cost = type === 'VIL' ? 50 : 70;
+        if (state.res.f < cost) { notify("Falta alimento"); return; }
+        state.res.f -= cost;
+        const tc = state.buildings.find(b => b.type === 'TOWN_CENTER') || state.buildings[0];
+        state.units.push({ type, x: tc.x+60, y: tc.y+130, hp: 100, id: Date.now(), target: null });
+        notify((type==='VIL'?'Aldeano':'Soldado') + " entrenado"); updateHUD();
+    }
+
+    function ageUp() {
+        const c = [{f:500,g:0},{f:800,g:400},{f:1500,g:1000}][state.age];
+        if (state.age < 3 && state.res.f >= c.f && state.res.g >= c.g) {
+            state.res.f -= c.f; state.res.g -= c.g; state.age++;
+            document.getElementById('age-display').innerText = `EDAD ${AGES[state.age]}`;
+            notify("¡AVANCE DE EDAD!"); updateHUD();
+        } else notify("Faltan recursos");
+    }
+
+    function power() {
+        if (state.res.fav < 50) { notify("Falta Favor (50)"); return; }
+        let e = state.enemies.find(en => Math.hypot(en.x-state.mouse.x, en.y-state.mouse.y) < 100);
+        if (e) { state.res.fav-=50; e.hp-=2000; state.vfx={x:e.x, y:e.y, t:1}; notify("¡RAYO DE ZEUS!"); }
+    }
+
+    function notify(t) { const n = document.getElementById('notification'); n.innerText=t; n.style.opacity='1'; setTimeout(()=>n.style.opacity='0',2000); }
+
+    function spawn() {
+        state.wave++; notify("¡OLEADA " + state.wave + "!");
+        for (let i=0; i<5+state.wave*2; i++) {
+            const side = Math.floor(Math.random()*4);
+            let x, y;
+            if (side===0) { x=Math.random()*canvas.width; y=-30; }
+            else if (side===1) { x=canvas.width+30; y=Math.random()*canvas.height; }
+            else if (side===2) { x=Math.random()*canvas.width; y=canvas.height+30; }
+            else { x=-30; y=Math.random()*canvas.height; }
+            state.enemies.push({ x, y, hp: 150+state.wave*50, att: 10+state.wave*5, spd: 40+state.wave, id: Date.now()+i });
+        }
+    }
+
+    function updateHUD() {
+        document.querySelector('#res-food span').innerText = Math.floor(state.res.f);
+        document.querySelector('#res-wood span').innerText = Math.floor(state.res.w);
+        document.querySelector('#res-gold span').innerText = Math.floor(state.res.g);
+        document.querySelector('#res-favor span').innerText = Math.floor(state.res.fav);
+        const m = Math.floor(state.timer/60), s = Math.floor(state.timer%60);
+        document.getElementById('timer-display').innerText = `${m}:${s.toString().padStart(2,'0')}`;
+
+        const p = document.getElementById('action-panel'); p.innerHTML = '';
+        const t = document.getElementById('selection-title'), st = document.getElementById('selection-stats');
+
+        const add = (n, cb, c) => {
+            const b = document.createElement('div'); b.className='action-btn'; b.innerHTML=`<span>${n}</span>`; b.onclick=e=>{e.stopPropagation();cb();}; p.appendChild(b);
+        };
+
+        if (state.selected) {
+            const s = state.selected;
+            if (state.buildings.includes(s)) {
+                t.innerText = BUILDINGS[s.type].name.toUpperCase(); st.innerText = `Salud: ${Math.floor(s.hp)}`;
+                if (s.type === 'TOWN_CENTER') { add('ALDEANO (50F)',()=>train('VIL')); if (state.age<3) add('SIG. EDAD',ageUp); }
+                else if (s.type === 'BARRACKS') add('GUERRERO (70F)',()=>train('SOL'));
+            } else { t.innerText = s.type==='VIL'?'ALDEANO':'SOLDADO'; st.innerText = `Salud: ${Math.floor(s.hp)}`; }
+        } else {
+            t.innerText = "OLIMPO"; st.innerText = "Expandir Reino";
+            add('GRANJA (100W)', ()=>state.isPlacing='FARM');
+            if (state.age >= 1) { add('CUARTEL (150W)', ()=>state.isPlacing='BARRACKS'); add('TEMPLO (200G)', ()=>state.isPlacing='TEMPLE'); }
+            if (state.age >= 2) add('Pod. ZEUS (50Fav)', power);
+        }
+    }
+
+    function loop(t) {
+        const dt = (t - state.lastTick)/1000; state.lastTick = t;
+        if (!state.isGameOver) {
+            if (state.timer > 0) { state.timer-=dt; if (state.timer<=0) { state.timer=0; spawn(); } }
+            else if (Math.floor(t/1000)%60===0 && Math.floor((t-dt*1000)/1000)%60!==0) spawn();
+
+            state.buildings.forEach(b => { if (b.type==='FARM') state.res.f+=1.5*dt; else if (b.type==='TEMPLE') state.res.fav+=0.5*dt; });
+            const vils = state.units.filter(u=>u.type==='VIL').length; state.res.w += vils*0.5*dt; state.res.g += vils*0.3*dt;
+
+            state.units.forEach(u => {
+                if (u.target) {
+                    const d = Math.hypot(u.target.x-u.x, u.target.y-u.y);
+                    if (d>5) { const a=Math.atan2(u.target.y-u.y, u.target.x-u.x); u.x+=Math.cos(a)*80*dt; u.y+=Math.sin(a)*80*dt; } else u.target=null;
+                }
+            });
+
+            state.enemies.forEach(e => {
+                let target = null, minDist = Infinity;
+                state.buildings.forEach(b => { const d = Math.hypot(b.x+BUILDINGS[b.type].size/2-e.x, b.y+BUILDINGS[b.type].size/2-e.y); if (d < minDist) { minDist=d; target=b; } });
+                if (target) {
+                    const d = BUILDINGS[target.type].size;
+                    if (minDist > d/2+10) { const a=Math.atan2(target.y+d/2-e.y, target.x+d/2-e.x); e.x+=Math.cos(a)*e.spd*dt; e.y+=Math.sin(a)*e.spd*dt; }
+                    else { target.hp -= e.att*dt; if (target.hp<=0) { state.buildings=state.buildings.filter(b=>b.id!==target.id); if (target.type==='TOWN_CENTER') { state.isGameOver=true; document.getElementById('game-over').style.display='flex'; } } }
+                }
+                state.units.filter(u=>u.type==='SOL').forEach(u => { if (Math.hypot(u.x-e.x, u.y-e.y)<30) { e.hp-=40*dt; u.hp-=e.att*dt; } });
+            });
+            state.enemies = state.enemies.filter(e=>e.hp>0); state.units = state.units.filter(u=>u.hp>0);
+            if (state.lastClick.t > 0) state.lastClick.t -= dt;
+            if (state.vfx.t > 0) state.vfx.t -= dt;
+            updateHUD();
+        }
+        draw(); requestAnimationFrame(loop);
+    }
+
+    function draw() {
+        ctx.clearRect(0,0,canvas.width,canvas.height);
+        if (IMAGES.terrain) ctx.fillStyle = ctx.createPattern(IMAGES.terrain, 'repeat'); else ctx.fillStyle = '#2d5a27';
+        ctx.fillRect(0,0,canvas.width,canvas.height);
+
+        state.buildings.forEach(b => {
+            const d = BUILDINGS[b.type];
+            if (IMAGES.buildings) ctx.drawImage(IMAGES.buildings, b.x, b.y, d.size, d.size); else { ctx.fillStyle='rgba(212,175,55,0.4)'; ctx.fillRect(b.x,b.y,d.size,d.size); }
+            ctx.fillStyle='white'; ctx.font='bold 12px Cinzel'; ctx.fillText(d.name.toUpperCase(), b.x, b.y-10);
+            ctx.fillStyle='rgba(0,0,0,0.5)'; ctx.fillRect(b.x, b.y-6, d.size, 4);
+            ctx.fillStyle=b.hp/d.hp>0.3?'#2ecc71':'#e74c3c'; ctx.fillRect(b.x, b.y-6, (b.hp/d.hp)*d.size, 4);
+            if (state.selected === b) { ctx.strokeStyle='gold'; ctx.lineWidth=2; ctx.strokeRect(b.x-2,b.y-2,d.size+4,d.size+4); }
+        });
+
+        state.units.forEach(u => {
+            ctx.beginPath(); ctx.arc(u.x, u.y, 8, 0, Math.PI*2); ctx.fillStyle=u.type==='VIL'?'#4a90e2':'#f1c40f'; ctx.fill(); ctx.stroke();
+            if (state.selected === u) { ctx.beginPath(); ctx.arc(u.x, u.y, 12, 0, Math.PI*2); ctx.strokeStyle='gold'; ctx.stroke(); }
+        });
+
+        state.enemies.forEach(e => { ctx.beginPath(); ctx.arc(e.x, e.y, 10, 0, Math.PI*2); ctx.fillStyle='#e74c3c'; ctx.fill(); ctx.stroke(); });
+
+        if (state.lastClick.t > 0) { ctx.beginPath(); ctx.arc(state.lastClick.x, state.lastClick.y, 20*(1-state.lastClick.t), 0, Math.PI*2); ctx.strokeStyle=`rgba(212,175,55,${state.lastClick.t})`; ctx.stroke(); }
+        if (state.vfx.t > 0) { ctx.strokeStyle='cyan'; ctx.lineWidth=5; ctx.beginPath(); ctx.moveTo(state.vfx.x,0); ctx.lineTo(state.vfx.x,state.vfx.y); ctx.stroke(); ctx.beginPath(); ctx.arc(state.vfx.x,state.vfx.y,30*(1-state.vfx.t),0,Math.PI*2); ctx.stroke(); }
+
+        if (state.isPlacing) {
+            const d = BUILDINGS[state.isPlacing]; ctx.fillStyle='rgba(212,212,212,0.3)'; ctx.fillRect(state.mouse.x-d.size/2, state.mouse.y-d.size/2, d.size, d.size);
+        }
+    }
+    init();
+</script>
+</body>
+</html>
