@@ -1,0 +1,70 @@
+/* Panel de Control de Aprendizaje */
+#learning-controls {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: rgba(15, 23, 42, 0.95);
+    backdrop-filter: blur(10px);
+    border: 2px solid #818cf8;
+    border-radius: 16px;
+    padding: 15px;
+    z-index: 10000;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 200px;
+    transition: transform 0.3s ease;
+}
+
+#learning-controls h4 {
+    margin: 0 0 5px 0;
+    font-size: 14px;
+    color: #818cf8;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    text-align: center;
+}
+
+.control-btn {
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: none;
+    font-weight: 700;
+    font-size: 12px;
+    cursor: pointer;
+    transition: 0.2s;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: white;
+}
+
+.btn-html { background: #e34f26; } /* HTML Orange */
+.btn-css { background: #1572b6; }  /* CSS Blue */
+.btn-js { background: #f7df1e; color: black; }   /* JS Yellow */
+
+.control-btn.off {
+    background: #475569;
+    opacity: 0.6;
+}
+
+.control-btn:hover {
+    transform: scale(1.05);
+}
+
+.status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #4ade80;
+}
+
+.off .status-dot {
+    background: #ef4444;
+}
+
+/* Helper class for turning off HTML structure */
+.no-html-mode {
+    display: none !important;
+}

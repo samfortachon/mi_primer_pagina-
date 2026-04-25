@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TEA.io - El Portal de Juegos</title>
+    
+    <!-- Fuentes -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&family=Cinzel:wght@400;700&family=Marcellus&display=swap" rel="stylesheet">
+    
+    <!-- Estilos -->
+    <link rel="stylesheet" href="css/portal.css">
+    <link rel="stylesheet" href="css/learning-mode.css">
+</head>
+<body>
+
+    <div class="container" id="portalHome">
+        <h1 id="portalGreeting">Bienvenido a TEA.io</h1>
+        <span class="subtitle">Descubre mundos infinitos y desafíos épicos</span>
+        <div class="search-box">
+            <input type="text" id="searchInput" placeholder="Buscar un juego...">
+            <button onclick="searchGames()">Buscar</button>
+        </div>
+    </div>
+
+    <div class="gallery" id="gameGallery">
+        <div class="game-card" onclick="openModal('Mystic Worlds', 'Mystic Worlds', 'Exploración mágica con jefes épicos y mundos que colapsan.', 'assets/fantasy.png')">
+            <img src="assets/fantasy.png" alt="Mystic Worlds">
+            <div class="game-info">Mystic Worlds</div>
+        </div>
+        <div class="game-card" onclick="openModal('Space Explorer', 'Space Explorer', 'Comanda tu nave y esquiva una lluvia de asteroides.', 'assets/space.png')">
+            <img src="assets/space.png" alt="Space Explorer">
+            <div class="game-info">Space Explorer</div>
+        </div>
+        <div class="game-card" onclick="openModal('Drift City', 'Drift City', 'Derrapa a toda velocidad por la ciudad nocturna.', 'assets/racing.png')">
+            <img src="assets/racing.png" alt="Drift City">
+            <div class="game-info">Drift City</div>
+        </div>
+        <div class="game-card" onclick="openModal('Imperio Medieval', 'Olimpus Retold', 'Defiende tu imperio griego del ataque de las sombras.', 'assets/medieval.png')">
+            <img src="assets/medieval.png" alt="Imperio Medieval">
+            <div class="game-info">Imperio Medieval</div>
+        </div>
+    </div>
+
+    <!-- Sección de Estadísticas -->
+    <div class="stats-container" id="playerStats">
+        <div class="stat-card">
+            <span class="stat-value" id="stat-wins">0</span>
+            <span class="stat-label">Victorias</span>
+        </div>
+        <div class="stat-card">
+            <span class="stat-value" id="stat-losses">0</span>
+            <span class="stat-label">Derrotas</span>
+        </div>
+        <div class="stat-card">
+            <span class="stat-value" id="stat-level">1</span>
+            <span class="stat-label">Nivel Actual</span>
+        </div>
+    </div>
+
+    <!-- Modal de Detalles del Juego -->
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal-content">
+            <h2 id="modalTitle">Juego</h2>
+            <p id="modalDesc"></p>
+            <img src="" id="modalImg" style="width: 100%; border-radius: 10px; margin: 10px 0; aspect-ratio: 16/9; object-fit: cover;">
+            <button class="play-button" id="playBtn">JUGAR AHORA</button>
+            <button onclick="hideModal()" style="margin-top: 10px; background: none; border: none; cursor: pointer; color: #666;">Cerrar</button>
+        </div>
+    </div>
+
+    <!-- Overlay del Juego (Canvas) -->
+    <div class="game-overlay" id="gameOverlay">
+        <div id="generalStats">SCORE: 0</div>
+        
+        <div id="imperio-hud-top">
+            <div class="res-group">
+                <div class="res-item"><div class="res-icon" style="background:#4cd137"></div><span id="res-f">0</span></div>
+                <div class="res-item"><div class="res-icon" style="background:#e67e22"></div><span id="res-w">0</span></div>
+                <div class="res-item"><div class="res-icon" style="background:#f1c40f"></div><span id="res-g">0</span></div>
+                <div class="res-item"><div class="res-icon" style="background:#3498db"></div><span id="res-fav">0</span></div>
+            </div>
+            <div id="imp-info" style="font-family:'Cinzel'; color:gold;">EDAD ARCAICA</div>
+            <div id="imp-timer" style="font-size:1.1rem;">05:00</div>
+        </div>
+
+        <canvas id="gameCanvas"></canvas>
+
+        <div id="imperio-hud-bottom">
+            <div style="display:flex; height: 100%;">
+                <div id="imp-selection" style="width: 280px; border-right: 1px solid rgba(212,175,55,0.4); padding-right: 15px;">
+                    <div id="imp-sel-name" style="font-family:'Cinzel'; color:gold; font-size:1.1rem;">OLIMPO</div>
+                    <div id="imp-sel-hp" style="font-size:0.8rem; margin:5px 0;">¡Gloria a Grecia!</div>
+                </div>
+                <div id="imperio-actions"></div>
+            </div>
+        </div>
+
+        <div class="game-over-panel" id="gameOverPanel">
+            <h1 id="goTitle">¡JUEGO TERMINADO!</h1>
+            <p id="goMsg"></p>
+            <h2 id="goScoreDisplay">Puntaje: 0</h2>
+            <button id="retryBtn" class="play-button" onclick="retryActiveGame()">REINTENTAR</button>
+            <button class="play-button" style="background:transparent; border:1px solid #4a90e2; margin-top:10px;" onclick="exitGame()">VOLVER AL MENU</button>
+        </div>
+
+        <div id="gameHint" style="position:fixed; bottom:20px; color:#94a3b8; font-size:12px; letter-spacing:1px;">Usa los controles para jugar</div>
+        <button onclick="exitGame()" style="position:absolute; top:20px; right:20px; background:rgba(255,0,0,0.5); border:none; color:white; padding:8px 15px; border-radius:5px; cursor:pointer; z-index:10000;">X</button>
+    </div>
+
+    <!-- Pantalla de Carga -->
+    <div class="loading-screen" id="loadingScreen">
+        <div class="spinner"></div>
+        <h2 id="loadingText">CARGANDO...</h2>
+    </div>
+
+    <div id="notification"></div>
+
+    <!-- Scripts -->
+    <script src="js/learning-mode.js"></script>
+    <script src="js/game-engine.js"></script>
+
+</body>
+</html>
